@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="株・投資・株取引のしくみを、中学生でもわかる言葉で学べる学習用Webアプリです。">
+  <meta name="theme-color" content="#1f5f7a">
+  <title>ゼロからわかる株の学校</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5f7a'/%3E%3Cpath d='M6 22 L13 15 L18 19 L26 9' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-skip>本文へ移動</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="#/">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__text">ゼロからわかる<b>株の学校</b></span>
+      </a>
+      <nav class="site-nav" aria-label="メインメニュー">
+        <a href="#/" data-nav="home">ホーム</a>
+        <a href="#/glossary" data-nav="glossary">用語集</a>
+        <a href="#/sim" data-nav="sim">体験</a>
+        <a href="#/final" data-nav="final">テスト</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="main" tabindex="-1">
+    <noscript>
+      <p class="notice">このアプリを使うには JavaScript を有効にしてください。</p>
+    </noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <p><strong>このアプリは学習用です。</strong>特定の銘柄や金融商品をすすめるものではなく、将来の値動きや利益を約束するものでもありません。実際の投資判断はご自身の責任で行ってください。</p>
+      <p>株式などへの投資は、値下がりにより<strong>元本（最初に出したお金）が減ることがあります</strong>。</p>
+      <p>NISA・iDeCo・税金などの制度は入門向けの一般的な説明です。最新の正確な内容は、金融庁・国税庁などの公式情報を確認してください。</p>
+      <p>アプリ内に登場する会社名・株価・金額などの数字は、すべて説明のための架空の例です。</p>
+      <p class="site-footer__meta"><a href="#/progress">学習の記録・文字の大きさ</a></p>
+    </div>
+  </footer>
+
+  <!-- データ（js/data 配下）。章を追加するときはここに1行足す -->
+  <script src="js/data/registry.js"></script>
+  <script src="js/data/ruby.js"></script>
+  <script src="js/data/chapters/ch00-intro.js"></script>
+  <script src="js/data/chapters/ch01-kabu.js"></script>
+  <script src="js/data/chapters/ch02-torihiki.js"></script>
+  <script src="js/data/chapters/ch03-kabuka.js"></script>
+  <script src="js/data/chapters/ch04-chart.js"></script>
+  <script src="js/data/chapters/ch05-kessan.js"></script>
+  <script src="js/data/chapters/ch06-risk.js"></script>
+  <script src="js/data/chapters/ch07-seido.js"></script>
+  <script src="js/data/chapters/ch08-jissen.js"></script>
+  <script src="js/data/chapters/ch09-toshin.js"></script>
+  <script src="js/data/chapters/ch10-junbi.js"></script>
+  <script src="js/data/glossary.js"></script>
+  <script src="js/data/final-test.js"></script>
+  <script src="js/data/final-test-2.js"></script>
+  <script src="js/data/sim.js"></script>
+
+  <!-- アプリ本体 -->
+  <script src="js/core.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/glossary.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
