@@ -443,3 +443,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
   .sim-status .meter:last-child { grid-column: span 2; }
 }
 .table-wrap tbody th[scope="row"] { min-width: 6.5em; }
+
+/* 第3弾：総合テストのセット選択 */
+.final-set h2 { margin: .2em 0 .3em; }
+.final-set p { margin: .3em 0; }
+.final-set .btn-row { margin: 10px 0 0; }

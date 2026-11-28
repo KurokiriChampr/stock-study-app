@@ -77,7 +77,11 @@
         quizStatus(p, c) + '</span></a></li>';
     }).join('');
 
-    var finalLine = p.final ? '最高 ' + p.final.best + '/' + p.final.total + '問' : '未挑戦';
+    var fsets = finalSets();
+    var frecs = fsets.map(function (x) { return x.getRecord(); });
+    var tried = frecs.filter(Boolean);
+    var finalLine = tried.length ? fsets.map(function (x, i) { return (i + 1) + ': ' + (frecs[i] ? frecs[i].best + '/' + frecs[i].total : '—'); }).join('・') : '未挑戦';
+    var finalPct = tried.length ? Math.round(tried.reduce(function (a, r) { return a + r.best / r.total; }, 0) / fsets.length * 100) : 0;
     var pct = function (a, b) { return b ? Math.round(a / b * 100) : 0; };
 
     main.innerHTML =
@@ -94,7 +98,7 @@
       '<section aria-label="学習の進み具合"><div class="progress-meter">' +
         meter('読み終えた章', read + ' / ' + chs.length, pct(read, chs.length)) +
         meter('挑戦した章末クイズ', quizDone + ' / ' + quizChs.length, pct(quizDone, quizChs.length)) +
-        meter('総合テスト', finalLine, p.final ? pct(p.final.best, p.final.total) : 0) +
+        meter('総合テスト（最高）', finalLine, finalPct) +
       '</div></section>' +
       '<section><h2>コース</h2>' +
         (chs.length ? '<ol class="chapter-list">' + list + '</ol>' : '<p class="muted">レッスンは準備中です。</p>') +
@@ -102,7 +106,7 @@
       '<section><h2>学んだことを使ってみる</h2><div class="feature-grid">' +
         '<a class="feature" href="#/sim"><strong>売買シミュレーション</strong><span>架空の会社5社・12か月。仮想の100万円で、値動きとの向き合い方を体験します。</span></a>' +
         '<a class="feature" href="#/glossary"><strong>用語集</strong><span>' + D.glossary.length + '語を、一言説明と身近な例えで。検索・カテゴリ絞り込みつき。</span></a>' +
-        '<a class="feature" href="#/final"><strong>総合テスト</strong><span>全章から20問。正答率に応じて修了の称号が表示されます。</span></a>' +
+        '<a class="feature" href="#/final"><strong>総合テスト</strong><span>20問のセットが2つ（第1セット：導入〜第8章、第2セット：全章）。正答率に応じて修了の称号が表示されます。</span></a>' +
       '</div></section>' +
       '<p class="small"><a href="#/progress">学習の記録を見る・リセットする</a></p>';
   }
@@ -214,53 +218,86 @@
   }
   SSA.titleFor = titleFor;
 
-  function viewFinal() {
-    var ft = D.finalTest;
-    var head = crumbs([{ label: 'ホーム', href: '#/' }, { label: '総合テスト' }]);
-    if (!ft || !ft.questions || !ft.questions.length || !SSA.Quiz) {
+  /* 総合テストのセット。第1セットの成績は従来どおり progress.final、
+     第2セットの成績は別キー stockStudy.v1.final2 に同じ形で保存する（既存の保存形式は変えない）。
+     回答途中の状態は、どちらも progress.quizDraft[draftKey] に保存する。 */
+  function finalSets() {
+    var sets = [];
+    if (D.finalTest && D.finalTest.questions && D.finalTest.questions.length) {
+      sets.push({ id: 'set1', name: '第1セット', scope: '導入〜第8章', data: D.finalTest, draftKey: 'final',
+        getRecord: function () { return SSA.progress.get().final; },
+        setRecord: function (fn) { SSA.progress.update(function (pr) { pr.final = fn(pr.final); }); } });
+    }
+    if (D.finalTest2 && D.finalTest2.questions && D.finalTest2.questions.length) {
+      sets.push({ id: 'set2', name: '第2セット', scope: '導入〜第10章（全章）', data: D.finalTest2, draftKey: 'final2',
+        getRecord: function () { return SSA.store.load(SSA.KEYS.final2, null); },
+        setRecord: function (fn) { SSA.store.save(SSA.KEYS.final2, fn(SSA.store.load(SSA.KEYS.final2, null))); } });
+    }
+    return sets;
+  }
+  SSA.finalSets = finalSets;
+
+  function recordLine(r) {
+    return r ? '最高 ' + r.best + '/' + r.total + '問（' + esc(titleFor(r.best, r.total).name) + '）・' + r.attempts + '回挑戦' : '未挑戦';
+  }
+
+  function viewFinal(setId) {
+    var sets = finalSets();
+    var head = crumbs([{ label: 'ホーム', href: '#/' }, { label: '総合テスト', href: setId ? '#/final' : null }].concat(setId ? [{ label: setId === 'set2' ? '第2セット' : '第1セット' }] : []));
+    if (!sets.length || !SSA.Quiz || !D.finalTest || !D.finalTest.titles) {
       main.innerHTML = head + '<h1>総合テスト</h1><p class="muted">準備中です。</p>';
       return;
     }
+    var set = setId ? sets.filter(function (x) { return x.id === setId; })[0] : null;
+    if (setId && !set) return viewNotFound();
+    if (set) return runFinal(set, head);
+
     var p = SSA.progress.get();
-
-    function start() {
-      main.innerHTML = head + '<div id="quiz-root"></div>';
-      SSA.Quiz.mount(document.getElementById('quiz-root'), {
-        draftKey: 'final',
-        eyebrow: '総合テスト',
-        title: '全章から' + ft.questions.length + '問',
-        questions: ft.questions.map(function (q) { return SSA.rubyize(q, new Set()); }),
-        showChapter: true,
-        onFinish: function (score, total) {
-          SSA.progress.update(function (pr) {
-            var prev = pr.final;
-            pr.final = { best: prev ? Math.max(prev.best, score) : score, last: score, total: total, attempts: (prev ? prev.attempts : 0) + 1, at: SSA.nowIso() };
-          });
-        },
-        resultHtml: function (score, total) {
-          var t = titleFor(score, total);
-          return '<div class="certificate"><p class="cert-label">修 了</p>' +
-            '<p class="muted small">ゼロからわかる株の学校 総合テスト</p>' +
-            '<p class="cert-title">' + esc(t.name) + '</p>' +
-            '<p>正答率 ' + Math.round(score / total * 100) + '%（' + score + ' / ' + total + '問）</p>' +
-            '<p class="small">' + esc(t.message) + '</p></div>' +
-            '<p class="small muted">称号は学習の到達度の目安です。投資の成績や、投資をしてよいかどうかを示すものではありません。</p>' +
-            '<div class="btn-row"><a class="btn" href="#/">ホームへ</a><a class="btn" href="#/glossary">用語集で復習</a><a class="btn btn--primary" href="#/sim">シミュレーションを体験</a></div>';
-        }
-      });
-    }
-
-    if (p.quizDraft && p.quizDraft.final) { start(); return; }
-
-    var best = p.final ? '<p class="notice">これまでの最高：' + p.final.best + ' / ' + p.final.total + '問（' + esc(titleFor(p.final.best, p.final.total).name) + '）</p>' : '';
+    var cards = sets.map(function (x) {
+      var r = x.getRecord();
+      var draft = p.quizDraft && p.quizDraft[x.draftKey];
+      return '<div class="card final-set" data-set="' + x.id + '"><p class="eyebrow">' + esc(x.name) + '</p>' +
+        '<h2>' + esc(x.scope) + 'から' + x.data.questions.length + '問</h2>' +
+        '<p class="small">これまでの記録：' + recordLine(r) + '</p>' +
+        '<div class="btn-row"><a class="btn btn--primary" href="#/final/' + x.id + '">' + (draft ? '続きから（' + (draft.idx + 1) + '問目）' : 'このセットを始める') + '</a></div></div>';
+    }).join('');
     main.innerHTML = head +
       '<p class="eyebrow">総合テスト</p><h1>学んだことを確かめよう</h1>' +
-      '<p class="lead">導入から第8章までの内容から' + ft.questions.length + '問を出題します。1問ごとに解説が表示され、最後に正答率に応じた修了の称号が表示されます。</p>' +
-      '<div class="table-wrap"><table><caption>称号の目安</caption><thead><tr><th scope="col">正答率</th><th scope="col">称号</th></tr></thead><tbody>' +
-        ft.titles.map(function (t) { return '<tr><th scope="row">' + t.min + '%以上</th><td>' + esc(t.name) + '</td></tr>'; }).join('') +
-      '</tbody></table></div>' + best +
-      '<div class="btn-row"><button type="button" class="btn btn--primary" data-action="start">テストを始める</button><a class="btn" href="#/">ホームへ</a></div>';
-    main.querySelector('[data-action="start"]').addEventListener('click', start);
+      '<p class="lead">2つのセットから選べます。どちらも1問ごとに解説が表示され、最後に正答率に応じた修了の称号が表示されます。第2セットは、第9章・第10章も含めた全章からの出題です。</p>' +
+      '<div class="stack">' + cards + '</div>' +
+      '<div class="table-wrap"><table><caption>称号の目安（両セット共通）</caption><thead><tr><th scope="col">正答率</th><th scope="col">称号</th></tr></thead><tbody>' +
+        D.finalTest.titles.map(function (t) { return '<tr><th scope="row">' + t.min + '%以上</th><td>' + esc(t.name) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      '<div class="btn-row"><a class="btn" href="#/">ホームへ</a></div>';
+  }
+
+  function runFinal(set, head) {
+    var ft = set.data;
+    main.innerHTML = head + '<div id="quiz-root"></div>';
+    SSA.Quiz.mount(document.getElementById('quiz-root'), {
+      draftKey: set.draftKey,
+      eyebrow: '総合テスト ' + set.name,
+      title: set.scope + 'から' + ft.questions.length + '問',
+      questions: ft.questions.map(function (q) { return SSA.rubyize(q, new Set()); }),
+      showChapter: true,
+      onFinish: function (score, total) {
+        set.setRecord(function (prev) {
+          return { best: prev ? Math.max(prev.best, score) : score, last: score, total: total, attempts: (prev ? prev.attempts : 0) + 1, at: SSA.nowIso() };
+        });
+      },
+      resultHtml: function (score, total) {
+        var t = titleFor(score, total);
+        var other = finalSets().filter(function (x) { return x.id !== set.id; })[0];
+        return '<div class="certificate"><p class="cert-label">修 了</p>' +
+          '<p class="muted small">ゼロからわかる株の学校 総合テスト ' + esc(set.name) + '</p>' +
+          '<p class="cert-title">' + esc(t.name) + '</p>' +
+          '<p>正答率 ' + Math.round(score / total * 100) + '%（' + score + ' / ' + total + '問）</p>' +
+          '<p class="small">' + esc(t.message) + '</p></div>' +
+          '<p class="small muted">称号は学習の到達度の目安です。投資の成績や、投資をしてよいかどうかを示すものではありません。</p>' +
+          '<div class="btn-row"><a class="btn" href="#/">ホームへ</a><a class="btn" href="#/glossary">用語集で復習</a>' +
+          (other ? '<a class="btn btn--primary" href="#/final/' + other.id + '">' + esc(other.name) + 'にも挑戦</a>' : '<a class="btn btn--primary" href="#/sim">シミュレーションを体験</a>') + '</div>';
+      }
+    });
   }
 
   /* ---------- 学習の記録 ---------- */
@@ -280,7 +317,7 @@
       '<h1>学習の記録</h1>' + storageNotice() +
       '<p class="small muted">記録はこの端末のブラウザの中（localStorage）にだけ保存され、どこにも送信されません。</p>' +
       '<div class="table-wrap"><table class="record-table"><caption>章ごとの記録</caption><thead><tr><th scope="col">章</th><th scope="col">レッスン</th><th scope="col">章末クイズ</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<p>総合テスト：' + (p.final ? '最高 ' + p.final.best + '/' + p.final.total + '問・' + p.final.attempts + '回挑戦' : '未挑戦') + '</p>' +
+      finalSets().map(function (x) { return '<p>総合テスト' + esc(x.name) + '：' + recordLine(x.getRecord()) + '</p>'; }).join('') +
       '<p>売買シミュレーション：' + esc(simLine) + '</p>' +
       '<h2>リセット</h2>' +
       '<div class="btn-row">' +
@@ -316,7 +353,7 @@
     { re: /^#\/quiz\/([\w-]+)$/, nav: 'home', view: viewQuiz, resume: true },
     { re: /^#\/glossary(?:\/([\w-]+))?$/, nav: 'glossary', view: function (id) { (SSA.views.glossary || placeholder('用語集'))(main, id); } },
     { re: /^#\/sim$/, nav: 'sim', view: function () { (SSA.views.sim || placeholder('売買シミュレーション'))(main); }, resume: true },
-    { re: /^#\/final$/, nav: 'final', view: viewFinal },
+    { re: /^#\/final(?:\/(set[12]))?$/, nav: 'final', view: viewFinal },
     { re: /^#\/progress$/, nav: 'home', view: viewProgress }
   ];
 

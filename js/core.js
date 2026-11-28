@@ -7,7 +7,8 @@
   /* ---------- 保存 ---------- */
   SSA.KEYS = {
     progress: 'stockStudy.v1.progress',
-    sim: 'stockStudy.v1.sim'
+    sim: 'stockStudy.v1.sim',
+    final2: 'stockStudy.v1.final2'   /* 第3弾：総合テスト第2セットの成績（第1セットは従来どおり progress.final） */
   };
 
   var memory = {};
@@ -72,7 +73,7 @@
       SSA.store.save(SSA.KEYS.progress, p);
       return p;
     },
-    reset: function () { SSA.store.remove(SSA.KEYS.progress); }
+    reset: function () { SSA.store.remove(SSA.KEYS.progress); SSA.store.remove(SSA.KEYS.final2); }
   };
 
   SSA.nowIso = function () { return new Date().toISOString(); };

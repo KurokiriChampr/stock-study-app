@@ -100,12 +100,26 @@ const BASE = 'file://' + path.join(ROOT, 'index.html');
   ok('クイズ成績の保存（localStorage）', saved && saved.best === 5, JSON.stringify(saved));
 
   /* --- 総合テスト → 修了画面 --- */
+  /* 第3弾：総合テストは第1セット・第2セットから選ぶ */
   await page.goto(BASE + '#/final');
-  await page.click('[data-action="start"]');
+  const setCards = await page.$$eval('.final-set', (els) => els.map((e) => e.getAttribute('data-set')));
+  ok('総合テストで第1セット・第2セットを選べる', setCards.join(',') === 'set1,set2', setCards.join(','));
+  await page.click('.final-set[data-set="set1"] a');
   const fa = await page.evaluate(() => SSA_DATA.finalTest.questions.map((q) => q.answer));
   for (let i = 0; i < fa.length; i++) { await page.click(`[data-choice="${fa[i]}"]`); await page.click('[data-action="next"]'); }
   const cert = await page.textContent('.certificate');
-  ok('総合テスト全問正解で修了画面と称号', /100%/.test(cert), cert.replace(/\s+/g, ' ').trim());
+  ok('総合テスト第1セット全問正解で修了画面と称号', /100%/.test(cert) && /第1セット/.test(cert), cert.replace(/\s+/g, ' ').trim());
+  const fb = await page.evaluate(() => SSA_DATA.finalTest2.questions.map((q) => q.answer));
+  await page.goto(BASE + '#/final/set2');
+  await page.click(`[data-choice="${fb[0]}"]`);
+  await page.click('[data-action="next"]');
+  await page.reload();
+  ok('総合テスト第2セットの途中再開', /2 \/ 20問目/.test(await page.textContent('.quiz-head')));
+  for (let i = 1; i < fb.length; i++) { await page.click(`[data-choice="${i % 5 === 0 ? (fb[i] + 1) % 4 : fb[i]}"]`); await page.click('[data-action="next"]'); }
+  const cert2 = await page.textContent('.certificate');
+  ok('総合テスト第2セットの修了画面（3問まちがえて17/20問・85%）', /85%/.test(cert2) && /第2セット/.test(cert2), cert2.replace(/\s+/g, ' ').trim());
+  const rec = await page.evaluate(() => ({ s1: JSON.parse(localStorage.getItem('stockStudy.v1.progress')).final, s2: JSON.parse(localStorage.getItem('stockStudy.v1.final2')) }));
+  ok('総合テストの成績の保存（第1セットは従来の形式、第2セットは別キー）', rec.s1 && rec.s1.best === 20 && rec.s2 && rec.s2.best === 17, JSON.stringify(rec));
 
   /* --- シミュレーション：開始 → 売買 → 12か月 → 振り返り、再読み込みで継続 --- */
   await page.goto(BASE + '#/sim');

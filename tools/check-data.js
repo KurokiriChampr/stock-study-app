@@ -143,7 +143,7 @@ D.chapters.forEach((ch) => {
   });
 });
 info.push(`章：${D.chapters.length}（${D.chapters.map((c) => c.id).join(', ')}）／ 章末クイズ合計 ${D.chapters.reduce((a, c) => a + (c.quiz || []).length, 0)}問`);
-['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8'].forEach((id) => { if (!chapterIds.has(id)) err(`指示書のカリキュラムにある章 ${id} がありません`); });
+['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8', 'ch9', 'ch10'].forEach((id) => { if (!chapterIds.has(id)) err(`指示書のカリキュラムにある章 ${id} がありません`); });
 const ch7 = D.chapters.find((c) => c.id === 'ch7');
 if (ch7 && !ch7.sections.some((s) => s.blocks.some((b) => b.type === 'note'))) err('第7章に制度の注記（note）がありません');
 
@@ -172,7 +172,7 @@ const derived = {};
 D.chapters.forEach((ch) => strings([ch.lead, ch.sections, ch.points]).forEach((s) => {
   for (const m of s.matchAll(new RegExp(RE_TERM.source, 'g'))) (derived[m[1]] = derived[m[1]] || new Set()).add(ch.id);
 }));
-if (D.glossary.length < 60) err(`用語集が60語未満です（${D.glossary.length}語）`);
+if (D.glossary.length < 100) err(`用語集が100語未満です（${D.glossary.length}語）`);  /* 第3弾で60語→100語以上に引き上げ */
 D.glossary.forEach((t) => {
   const w = `用語 ${t.id}`;
   if (seen.has(t.id)) err(`${w}: id が重複しています`);
@@ -194,27 +194,38 @@ info.push(`用語集：${D.glossary.length}語／カテゴリ ${D.glossaryCatego
 const unlinked = D.glossary.filter((t) => !derived[t.id]).map((t) => t.id);
 if (unlinked.length) warn(`本文からリンクされていない用語（用語集からは参照可能）: ${unlinked.join(', ')}`);
 
-/* ---------- 4. 総合テスト ---------- */
-const ft = D.finalTest;
-if (!ft) err('総合テストのデータがありません');
-else {
-  if (ft.questions.length !== 20) err(`総合テストが20問ではありません（${ft.questions.length}問）`);
+/* ---------- 4. 総合テスト（第1セット：導入〜第8章、第2セット：全章。第3弾で第2セットを追加） ---------- */
+const chapterQuizTexts = new Set(D.chapters.flatMap((c) => c.quiz.map((q) => q.q)));
+const finalTexts = new Map();
+function checkFinalSet(label, ft, requireScope) {
+  if (!ft) { err(`${label}のデータがありません`); return; }
+  if (ft.questions.length !== 20) err(`${label}が20問ではありません（${ft.questions.length}問）`);
   const per = {};
+  const pos = [0, 0, 0, 0];
   ft.questions.forEach((q, i) => {
-    const w = `総合テスト${i + 1}`;
+    const w = `${label}${i + 1}`;
     if (!chapterIds.has(q.chapter)) err(`${w}: 出題元の章 ${q.chapter} が存在しません`);
     per[q.chapter] = (per[q.chapter] || 0) + 1;
     checkQuestion(w, q);
+    if (Number.isInteger(q.answer) && q.answer < 4) pos[q.answer]++;
     strings([q.q, q.explain]).forEach((s) => { checkMarkup(w, s); checkExpressions(w, s); });
     q.choices.forEach((c, ci) => { checkMarkup(w, c); checkExpressions(w, c, ci !== q.answer); });
+    if (chapterQuizTexts.has(q.q)) warn(`${w} は章末クイズと同じ問題文です`);
+    if (finalTexts.has(q.q)) err(`${w} は ${finalTexts.get(q.q)} と同じ問題文です`);
+    finalTexts.set(q.q, w);
   });
-  (ft.scope || D.chapters.map((c) => c.id)).forEach((id) => { if (!per[id]) err(`総合テストに ${id} からの出題がありません`); });
-  const qs = new Set(D.chapters.flatMap((c) => c.quiz.map((q) => q.q)));
-  ft.questions.forEach((q, i) => { if (qs.has(q.q)) warn(`総合テスト${i + 1} は章末クイズと同じ問題文です`); });
+  (requireScope || D.chapters.map((c) => c.id)).forEach((id) => { if (!per[id]) err(`${label}に ${id} からの出題がありません`); });
+  if (Math.max(...pos) > 8) warn(`${label}の正解位置が偏っています（ア/イ/ウ/エ：${pos.join('/')}）`);
+  info.push(`${label}：${ft.questions.length}問（章別 ${Object.entries(per).map(([k, v]) => `${k}:${v}`).join(' ')}／正解位置 ア/イ/ウ/エ ${pos.join('/')}）`);
+}
+checkFinalSet('総合テスト第1セット', D.finalTest, D.finalTest && D.finalTest.scope);
+checkFinalSet('総合テスト第2セット', D.finalTest2, null);
+if (D.finalTest) {
+  const ft = D.finalTest;
   const mins = ft.titles.map((t) => t.min);
   if (mins.some((m, i) => i && m >= mins[i - 1])) err('称号の min が大きい順に並んでいません');
   if (mins[mins.length - 1] !== 0) err('称号の最後の min が0ではありません（どの正答率にも称号がつくようにする）');
-  info.push(`総合テスト：${ft.questions.length}問（章別 ${Object.entries(per).map(([k, v]) => `${k}:${v}`).join(' ')}）／称号 ${ft.titles.length}段階`);
+  info.push(`称号：${ft.titles.length}段階（両セット共通）`);
 }
 info.push(`正解位置の分布（ア/イ/ウ/エ）：${answerPos.slice(0, 4).join(' / ')}`);
 /* 第2弾P4：正解位置の偏りの再発防止（全問の4割を超える位置があれば警告） */
@@ -222,8 +233,6 @@ info.push(`正解位置の分布（ア/イ/ウ/エ）：${answerPos.slice(0, 4).
   const totalQ = answerPos.reduce((a, b) => a + b, 0);
   answerPos.forEach((n, i) => { if (totalQ && n / totalQ > 0.4) warn(`正解位置が「${'アイウエオ'[i]}」に偏っています（${n}/${totalQ}問）`); });
 }
-const totalQ = answerPos.reduce((a, b) => a + b, 0);
-if (Math.max(...answerPos) / totalQ > 0.4) warn('正解の位置が一つの選択肢に偏っています（40%超）');
 
 /* ---------- 5. シミュレーション ---------- */
 const sim = D.sim;
