@@ -121,7 +121,8 @@
       ch.sections.map(function (s, i) { return '<li><button type="button" data-scroll="sec-' + (i + 1) + '">' + rich(s.heading) + '</button></li>'; }).join('') +
       '<li><button type="button" data-scroll="sec-summary">大事なポイントのまとめ</button></li></ol></nav>';
 
-    var sections = ch.sections.map(function (s, i) {
+    var sections = ch.sections.map(function (s0, i) {
+      var s = SSA.rubyize(s0, new Set());
       return '<section class="lesson-section" id="sec-' + (i + 1) + '"><h2><span class="num">' + (i + 1) + '.</span>' + rich(s.heading) + '</h2>' +
         s.blocks.map(SSA.renderBlock).join('') + '</section>';
     }).join('');
@@ -135,7 +136,7 @@
       '<p class="fiction-banner">この章に出てくる会社名・金額・株価などの数字は、すべて説明のための架空の例です。</p>' +
       toc + sections +
       '<section class="summary" id="sec-summary"><h2>大事なポイントのまとめ</h2><ul>' +
-        ch.points.map(function (pt) { return '<li>' + rich(pt) + '</li>'; }).join('') + '</ul></section>' +
+        SSA.rubyize(ch.points, new Set()).map(function (pt) { return '<li>' + rich(pt) + '</li>'; }).join('') + '</ul></section>' +
       '<div class="btn-row btn-row--stretch">' +
         '<button type="button" class="btn" data-action="mark-read"' + (done ? ' disabled' : '') + '>' + (done ? '読了済み' : '読み終えた（記録する）') + '</button>' +
         (hasQuiz ? '<a class="btn btn--primary" href="#/quiz/' + ch.id + '">章末クイズに挑戦（' + ch.quiz.length + '問）</a>' : '') +
@@ -179,7 +180,7 @@
       draftKey: ch.id,
       eyebrow: ch.label + ' 章末クイズ',
       title: ch.title,
-      questions: ch.quiz,
+      questions: ch.quiz.map(function (q) { return SSA.rubyize(q, new Set()); }),
       onFinish: function (score, total) {
         SSA.progress.update(function (p) {
           var prev = p.quizzes[ch.id];
@@ -228,7 +229,7 @@
         draftKey: 'final',
         eyebrow: '総合テスト',
         title: '全章から' + ft.questions.length + '問',
-        questions: ft.questions,
+        questions: ft.questions.map(function (q) { return SSA.rubyize(q, new Set()); }),
         showChapter: true,
         onFinish: function (score, total) {
           SSA.progress.update(function (pr) {

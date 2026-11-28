@@ -106,7 +106,11 @@
     s = s.replace(RE_RUBY, '<ruby>$1<rt>$2</rt></ruby>');
     s = s.replace(RE_TERM, function (m, id, label) {
       var t = termMap[id];
-      var shown = label || (t ? esc(t.name) : esc(id));
+      var shown = label;
+      if (!shown) {
+        /* ラベルなしのリンクは用語名を表示。漢字だけの用語名なら読みをふりがなにする */
+        shown = t ? (/^[\u4e00-\u9fff々]+$/.test(t.name) ? '<ruby>' + esc(t.name) + '<rt>' + esc(t.reading) + '</rt></ruby>' : esc(t.name)) : esc(id);
+      }
       var title = t ? ' title="' + esc(t.short) + '"' : '';
       return '<a class="term" href="#/glossary/' + id + '"' + title + '>' + shown + '</a>';
     });
@@ -123,6 +127,45 @@
       })
       .replace(RE_RUBY, '$1')
       .replace(RE_BOLD, '$1');
+  };
+
+  /* ---------- ふりがなの自動付与（js/data/ruby.js の辞書） ----------
+     seen（Set）に入っている語には付けない。既存の {漢字|かな} と [[id の部分には触れない。 */
+  var rubyDict = (D.ruby || []).slice().sort(function (a, b) { return b[0].length - a[0].length; });
+  function rubyText(text, seen) {
+    var parts = String(text).split(/(\{[^{}|]+\|[^{}|]+\}|\[\[[a-z0-9-]+)/);
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (i % 2 === 1) { var mm = /^\{([^{}|]+)\|/.exec(p); if (mm) seen.add(mm[1]); continue; }
+      rubyDict.forEach(function (e) {
+        var w = e[0];
+        if (seen.has(w)) return;
+        /* すでにふりがなを付けた部分（{…|…}）の中は置き換えない */
+        var segs = p.split(/(\{[^{}|]+\|[^{}|]+\})/);
+        for (var j = 0; j < segs.length; j += 2) {
+          var k = segs[j].indexOf(w);
+          if (k !== -1) {
+            segs[j] = segs[j].slice(0, k) + '{' + w + '|' + e[1] + '}' + segs[j].slice(k + w.length);
+            seen.add(w);
+            break;
+          }
+        }
+        p = segs.join('');
+      });
+      parts[i] = p;
+    }
+    return parts.join('');
+  }
+  /** オブジェクト内の文字列すべてにふりがなを付けた複製を返す（type・href・id など記号的な項目は除く） */
+  SSA.rubyize = function (v, seen, key) {
+    if (typeof v === 'string') return /^(type|href|id|chapter)$/.test(key || '') ? v : rubyText(v, seen);
+    if (Array.isArray(v)) return v.map(function (x) { return SSA.rubyize(x, seen, key); });
+    if (v && typeof v === 'object') {
+      var o = {};
+      Object.keys(v).forEach(function (k) { o[k] = SSA.rubyize(v[k], seen, k); });
+      return o;
+    }
+    return v;
   };
 
   /* ---------- 用語 → 登場章の索引（本文中のリンクから自動抽出） ---------- */
@@ -167,7 +210,7 @@
     return '<' + tag + ' class="list">' + items.map(function (i) { return '<li>' + SSA.rich(i) + '</li>'; }).join('') + '</' + tag + '>';
   }
 
-  function isNumericCell(s) { return /^[-+−]?[\d,.]+\s*(円|%|株|倍|年|か月|万円|億円)?$/.test(SSA.plain(s).trim()); }
+  function isNumericCell(s) { return /^約?[-+−]?[\d,.]+\s*(円|%|株|倍|年|か月|万円|億円|口)?$/.test(SSA.plain(s).trim()); }
 
   /* ローソク足の図解（データは [始値, 高値, 安値, 終値, 出来高] の配列。架空の例） */
   function candlesSvg(b) {

@@ -40,7 +40,7 @@ SSA_DATA.addChapter({
     {
       heading: '総復習：ここまでの学び',
       blocks: [
-        { type: 'table', caption: '章ごとのいちばん大事なこと', head: ['章', 'キーワード', 'ひとことで'], rows: [
+        { type: 'table', caption: '章ごとのいちばん大事なこと', factual: true, head: ['章', 'キーワード', 'ひとことで'], rows: [
           ['導入', '[[toshi]]と[[risk]]', '投資は価値を生む活動への参加。結果はブレて、元本が減ることもある'],
           ['第1章', '[[kabushiki]]・[[kabunushi]]・[[haito]]', '株を持つと会社の持ち主の一人になり、もうけの分け前を受け取れることがある'],
           ['第2章', '[[shoken-koza]]・[[nariyuki]]・[[sashine]]', '証券会社を通して市場で売り買い。注文の出し方で成立のしかたが変わる'],
