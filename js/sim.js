@@ -161,9 +161,11 @@
     var W = 300, H = 34, n = D.sim.months;
     var line = pts.map(function (v, i) { return (i / (n - 1) * (W - 6) + 3).toFixed(1) + ',' + (H - 4 - (v - lo) / (hi - lo) * (H - 8)).toFixed(1); }).join(' ');
     var lastPt = line.split(' ').pop().split(',');
-    return '<svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
-      '<polyline points="' + line + '" fill="none" stroke="var(--chart-1)" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
-      '<circle cx="' + lastPt[0] + '" cy="' + lastPt[1] + '" r="3" fill="var(--chart-1)"/></svg>';
+    // 線は横に引き伸ばして描くが、最新月の点は引き伸ばしの影響を受けないよう、SVGの外に重ねて丸く描く
+    var left = (lastPt[0] / W * 100).toFixed(2), top = (lastPt[1] / H * 100).toFixed(2);
+    return '<span class="spark-wrap" aria-hidden="true"><svg class="spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+      '<polyline points="' + line + '" fill="none" stroke="var(--chart-1)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>' +
+      '<span class="spark-dot" style="left:' + left + '%;top:' + top + '%"></span></span>';
   }
 
   function assetChart(s) {

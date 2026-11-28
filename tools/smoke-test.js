@@ -114,6 +114,9 @@ const BASE = 'file://' + path.join(ROOT, 'index.html');
   await page.click('[data-buy="snack"]');
   const msg = await page.textContent('#co-snack .trade-msg');
   ok('シミュレーションで買える', /買いました/.test(msg), msg);
+  /* 第2弾P4：値動きの小さなグラフの最新月の点が、引き伸ばされず丸く表示される */
+  const dot = await page.evaluate(() => { const d = document.querySelector('.spark-dot'); if (!d) return null; const r = d.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+  ok('値動きの小さなグラフの最新月の点が丸い', !!dot && Math.abs(dot.w - dot.h) < 0.5, dot ? `${dot.w}×${dot.h}px` : '点が見つからない');
   await page.fill('#qty-robot', '999999');
   await page.click('[data-buy="robot"]');
   ok('現金を超える買いは断られる', /足りません/.test(await page.textContent('#co-robot .trade-msg')));

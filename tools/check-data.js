@@ -217,6 +217,11 @@ else {
   info.push(`総合テスト：${ft.questions.length}問（章別 ${Object.entries(per).map(([k, v]) => `${k}:${v}`).join(' ')}）／称号 ${ft.titles.length}段階`);
 }
 info.push(`正解位置の分布（ア/イ/ウ/エ）：${answerPos.slice(0, 4).join(' / ')}`);
+/* 第2弾P4：正解位置の偏りの再発防止（全問の4割を超える位置があれば警告） */
+{
+  const totalQ = answerPos.reduce((a, b) => a + b, 0);
+  answerPos.forEach((n, i) => { if (totalQ && n / totalQ > 0.4) warn(`正解位置が「${'アイウエオ'[i]}」に偏っています（${n}/${totalQ}問）`); });
+}
 const totalQ = answerPos.reduce((a, b) => a + b, 0);
 if (Math.max(...answerPos) / totalQ > 0.4) warn('正解の位置が一つの選択肢に偏っています（40%超）');
 

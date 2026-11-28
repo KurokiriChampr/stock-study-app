@@ -390,7 +390,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .trade-msg { font-size: .82rem; width: 100%; margin: 2px 0 0; min-height: 1.2em; }
 .trade-msg.err { color: var(--ng); }
 .trade-msg.ok { color: var(--ok); }
-.spark { display: block; width: 100%; height: 34px; margin-top: 6px; }
+.spark-wrap { position: relative; display: block; margin-top: 6px; }
+.spark { display: block; width: 100%; height: 34px; }
+.spark-dot { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--chart-1); transform: translate(-50%, -50%); }
 .chart-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
 .chart-box svg { display: block; width: 100%; height: auto; }
 .chart-box text { font-size: 11px; fill: var(--text-muted); font-family: var(--font); }
