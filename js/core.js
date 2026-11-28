@@ -265,6 +265,10 @@
       case 'note':
         return '<aside class="box box--note"><p class="box-title">' + SSA.rich(b.title || '制度についての注意') + '</p>' +
           (b.text ? '<p>' + SSA.rich(b.text) + '</p>' : '') + '<p class="official">' + OFFICIAL + '</p></aside>';
+      case 'link':
+        /* アプリ内リンクのボタン（#/ で始まるものだけ許可） */
+        if (!/^#\/[\w\/-]*$/.test(b.href)) return '';
+        return '<div class="btn-row"><a class="btn btn--primary" href="' + esc(b.href) + '">' + SSA.rich(b.label) + '</a></div>';
       case 'candles':
         return candlesSvg(b);
       case 'anatomy':
