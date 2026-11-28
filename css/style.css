@@ -126,7 +126,7 @@ ruby rt { font-size: .58em; color: var(--text-muted); letter-spacing: 0; }
   width: 28px; height: 28px; border-radius: 7px; flex: none; background: var(--accent);
   background-image: linear-gradient(135deg, transparent 0 45%, rgba(255,255,255,.85) 45% 55%, transparent 55%);
 }
-.brand__text { font-size: .72rem; color: var(--text-muted); }
+.brand__text { font-size: .72rem; color: var(--text-muted); white-space: nowrap; }
 .brand__text b { display: block; font-size: .98rem; color: var(--text); letter-spacing: .04em; }
 .site-nav { display: flex; gap: 2px; }
 .site-nav a {
