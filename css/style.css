@@ -74,14 +74,16 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-size: 100%; }
+/* 第3弾：文字サイズ「大きめ」。rem で指定した文字がすべて1.125倍（16px→18px）になる */
+html[data-font="large"] { font-size: 112.5%; }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.8;
   letter-spacing: .01em;
   overflow-wrap: anywhere;
@@ -448,3 +450,13 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .final-set h2 { margin: .2em 0 .3em; }
 .final-set p { margin: .3em 0; }
 .final-set .btn-row { margin: 10px 0 0; }
+
+/* 第3弾：表示の設定（文字サイズ） */
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); gap: 3px; }
+.seg button {
+  font: inherit; font-size: .92rem; min-height: 40px; padding: 4px 16px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+/* 第3弾：長い見出しが2行になったとき、目次の番号が1行目にそろうようにする */
+.toc button { vertical-align: top; line-height: 1.6; }

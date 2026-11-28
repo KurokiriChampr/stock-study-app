@@ -108,7 +108,7 @@
         '<a class="feature" href="#/glossary"><strong>用語集</strong><span>' + D.glossary.length + '語を、一言説明と身近な例えで。検索・カテゴリ絞り込みつき。</span></a>' +
         '<a class="feature" href="#/final"><strong>総合テスト</strong><span>20問のセットが2つ（第1セット：導入〜第8章、第2セット：全章）。正答率に応じて修了の称号が表示されます。</span></a>' +
       '</div></section>' +
-      '<p class="small"><a href="#/progress">学習の記録を見る・リセットする</a></p>';
+      '<p class="small"><a href="#/progress">学習の記録・文字の大きさの設定</a></p>';
   }
 
   /* ---------- レッスン ---------- */
@@ -315,6 +315,13 @@
 
     main.innerHTML = crumbs([{ label: 'ホーム', href: '#/' }, { label: '学習の記録' }]) +
       '<h1>学習の記録</h1>' + storageNotice() +
+      '<section aria-labelledby="set-font"><h2 id="set-font">表示の設定</h2>' +
+        '<p class="small">本文の文字の大きさ</p>' +
+        '<div class="seg" role="group" aria-label="文字の大きさ">' +
+          '<button type="button" data-font="normal" aria-pressed="' + (SSA.settings.get().fontSize === 'normal') + '">標準</button>' +
+          '<button type="button" data-font="large" aria-pressed="' + (SSA.settings.get().fontSize === 'large') + '">大きめ</button>' +
+        '</div><p class="small muted">この設定は学習の記録とは別に保存され、記録を消しても残ります。</p></section>' +
+      '<h2>記録</h2>' +
       '<p class="small muted">記録はこの端末のブラウザの中（localStorage）にだけ保存され、どこにも送信されません。</p>' +
       '<div class="table-wrap"><table class="record-table"><caption>章ごとの記録</caption><thead><tr><th scope="col">章</th><th scope="col">レッスン</th><th scope="col">章末クイズ</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       finalSets().map(function (x) { return '<p>総合テスト' + esc(x.name) + '：' + recordLine(x.getRecord()) + '</p>'; }).join('') +
@@ -325,6 +332,12 @@
         '<button type="button" class="btn btn--danger" data-reset="sim">シミュレーションを最初からにする</button>' +
       '</div><p class="small muted">消した記録は元に戻せません。</p>';
 
+    main.querySelectorAll('.seg [data-font]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        SSA.settings.setFontSize(btn.getAttribute('data-font'));
+        main.querySelectorAll('.seg [data-font]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+      });
+    });
     main.querySelectorAll('[data-reset]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var kind = btn.getAttribute('data-reset');

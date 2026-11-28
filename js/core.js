@@ -8,7 +8,8 @@
   SSA.KEYS = {
     progress: 'stockStudy.v1.progress',
     sim: 'stockStudy.v1.sim',
-    final2: 'stockStudy.v1.final2'   /* 第3弾：総合テスト第2セットの成績（第1セットは従来どおり progress.final） */
+    final2: 'stockStudy.v1.final2',  /* 第3弾：総合テスト第2セットの成績（第1セットは従来どおり progress.final） */
+    settings: 'stockStudy.v1.settings' /* 第3弾：表示の設定（文字サイズ）。学習の記録とは別に保存し、記録のリセットでは消さない */
   };
 
   var memory = {};
@@ -75,6 +76,26 @@
     },
     reset: function () { SSA.store.remove(SSA.KEYS.progress); SSA.store.remove(SSA.KEYS.final2); }
   };
+
+  /* 表示の設定（第3弾）：{ v: 1, fontSize: 'normal' | 'large' } */
+  SSA.settings = {
+    get: function () {
+      var st = SSA.store.load(SSA.KEYS.settings, null);
+      var fs = st && st.v === 1 && st.fontSize === 'large' ? 'large' : 'normal';
+      return { v: 1, fontSize: fs };
+    },
+    setFontSize: function (size) {
+      var st = this.get();
+      st.fontSize = size === 'large' ? 'large' : 'normal';
+      SSA.store.save(SSA.KEYS.settings, st);
+      SSA.applySettings();
+    }
+  };
+  SSA.applySettings = function () {
+    if (typeof document === 'undefined') return; /* チェックスクリプト（Node.js）から読み込まれたとき */
+    document.documentElement.setAttribute('data-font', SSA.settings.get().fontSize);
+  };
+  SSA.applySettings();
 
   SSA.nowIso = function () { return new Date().toISOString(); };
 

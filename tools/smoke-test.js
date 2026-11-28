@@ -143,6 +143,26 @@ const BASE = 'file://' + path.join(ROOT, 'index.html');
   ok('資産推移グラフ（SVG）がある', !!(await page.$('.chart-box svg polyline')));
   if (OUT) await page.screenshot({ path: path.join(OUT, 'mobile_sim_result.png'), fullPage: true });
 
+  /* --- 第3弾：文字サイズの切り替え（学習の記録画面）。設定は別キーに保存され、再読み込み後も続く --- */
+  await page.goto(BASE + '#/progress');
+  const fsBefore = await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
+  await page.click('.seg [data-font="large"]');
+  const fsLarge = await page.evaluate(() => ({ attr: document.documentElement.getAttribute('data-font'), size: parseFloat(getComputedStyle(document.body).fontSize) }));
+  ok('文字サイズ「大きめ」に切り替わる', fsBefore === 16 && fsLarge.attr === 'large' && fsLarge.size === 18, `標準${fsBefore}px → 大きめ${fsLarge.size}px`);
+  await page.goto(BASE + '#/chapter/ch9');
+  await page.reload();
+  const kept = await page.evaluate(() => ({ attr: document.documentElement.getAttribute('data-font'), st: localStorage.getItem('stockStudy.v1.settings'), prog: JSON.parse(localStorage.getItem('stockStudy.v1.progress')).v }));
+  ok('文字サイズの設定が保存され、再読み込み後も続く（既存の進捗データはそのまま）', kept.attr === 'large' && /"fontSize":"large"/.test(kept.st) && kept.prog === 1, JSON.stringify(kept));
+  for (const r of ['#/chapter/ch9', '#/chapter/ch10', '#/sim', '#/final', '#/glossary']) {
+    await page.goto(BASE + r);
+    await page.waitForTimeout(60);
+    ok(`大きめの文字でも横にはみ出さない ${r}`, (await overflow(page)) <= 1);
+  }
+  if (OUT) { await page.goto(BASE + '#/chapter/ch9'); await page.screenshot({ path: path.join(OUT, 'mobile_large_ch9.png') }); }
+  await page.goto(BASE + '#/progress');
+  await page.click('.seg [data-font="normal"]');
+  ok('文字サイズを「標準」に戻せる', await page.evaluate(() => document.documentElement.getAttribute('data-font') === 'normal' && parseFloat(getComputedStyle(document.body).fontSize) === 16));
+
   /* --- ホームの「続きから」 --- */
   await page.goto(BASE + '#/');
   ok('ホームに「続きから」が出る', /続きから/.test(await page.textContent('.hero')));
