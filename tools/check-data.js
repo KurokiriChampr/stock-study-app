@@ -208,7 +208,7 @@ else {
     strings([q.q, q.explain]).forEach((s) => { checkMarkup(w, s); checkExpressions(w, s); });
     q.choices.forEach((c, ci) => { checkMarkup(w, c); checkExpressions(w, c, ci !== q.answer); });
   });
-  D.chapters.forEach((c) => { if (!per[c.id]) err(`総合テストに ${c.id} からの出題がありません`); });
+  (ft.scope || D.chapters.map((c) => c.id)).forEach((id) => { if (!per[id]) err(`総合テストに ${id} からの出題がありません`); });
   const qs = new Set(D.chapters.flatMap((c) => c.quiz.map((q) => q.q)));
   ft.questions.forEach((q, i) => { if (qs.has(q.q)) warn(`総合テスト${i + 1} は章末クイズと同じ問題文です`); });
   const mins = ft.titles.map((t) => t.min);
