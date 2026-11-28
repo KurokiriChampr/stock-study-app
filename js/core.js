@@ -169,6 +169,71 @@
 
   function isNumericCell(s) { return /^[-+−]?[\d,.]+\s*(円|%|株|倍|年|か月|万円|億円)?$/.test(SSA.plain(s).trim()); }
 
+  /* ローソク足の図解（データは [始値, 高値, 安値, 終値, 出来高] の配列。架空の例） */
+  function candlesSvg(b) {
+    var data = b.data, n = data.length;
+    var W = 340, H = b.volume ? 220 : 170, top = 10, priceH = 140, volTop = 160, volH = 50, left = 8, right = 8;
+    var lo = Infinity, hi = -Infinity, vmax = 0;
+    data.forEach(function (d) { lo = Math.min(lo, d[2]); hi = Math.max(hi, d[1]); vmax = Math.max(vmax, d[4] || 0); });
+    var ma = [];
+    if (b.ma) {
+      for (var i = 0; i < n; i++) {
+        if (i + 1 < b.ma) { ma.push(null); continue; }
+        var s = 0; for (var j = i - b.ma + 1; j <= i; j++) s += data[j][3];
+        ma.push(s / b.ma);
+      }
+      ma.forEach(function (v) { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+    }
+    var pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+    var step = (W - left - right) / n, bw = Math.max(3, step * 0.55);
+    function y(v) { return top + (hi - v) / (hi - lo) * priceH; }
+    function x(i) { return left + step * i + step / 2; }
+    var parts = [];
+    data.forEach(function (d, i) {
+      var up = d[3] >= d[0];
+      var col = up ? 'var(--up)' : 'var(--down)';
+      var yo = y(d[0]), yc = y(d[3]);
+      parts.push('<line x1="' + x(i) + '" x2="' + x(i) + '" y1="' + y(d[1]) + '" y2="' + y(d[2]) + '" stroke="' + col + '" stroke-width="1.2"/>');
+      parts.push('<rect x="' + (x(i) - bw / 2) + '" y="' + Math.min(yo, yc) + '" width="' + bw + '" height="' + Math.max(1.2, Math.abs(yo - yc)) +
+        '" fill="' + (up ? 'var(--surface)' : col) + '" stroke="' + col + '" stroke-width="1.2"/>');
+      if (b.volume && d[4]) {
+        var vh = d[4] / vmax * volH;
+        parts.push('<rect x="' + (x(i) - bw / 2) + '" y="' + (volTop + volH - vh) + '" width="' + bw + '" height="' + vh + '" fill="var(--text-muted)" opacity=".45"/>');
+      }
+    });
+    if (b.ma) {
+      var pts = ma.map(function (v, i) { return v == null ? null : x(i).toFixed(1) + ',' + y(v).toFixed(1); }).filter(Boolean);
+      parts.push('<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--chart-2)" stroke-width="2"/>');
+    }
+    if (b.volume) parts.push('<text x="' + left + '" y="' + (volTop - 2) + '">出来高</text>');
+    var legend = '<p class="legend"><span><i style="border-color:var(--up)"></i>陽線（値上がり）</span><span><i style="border-color:var(--down)"></i>陰線（値下がり）</span>' +
+      (b.ma ? '<span><i style="border-color:var(--chart-2)"></i>' + b.ma + '日移動平均線</span>' : '') + '</p>';
+    return '<figure class="chart-box"><figcaption class="box-title">' + SSA.rich(b.caption || '') + ' <span class="badge badge--fiction">架空の例</span></figcaption>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(SSA.plain(b.alt || b.caption || 'ローソク足の図')) + '">' + parts.join('') + '</svg>' +
+      legend + (b.note ? '<p class="table-note" style="margin-top:4px">' + SSA.rich(b.note) + '</p>' : '') + '</figure>';
+  }
+
+  /* ローソク足1本の読み方（陽線・陰線の各部の名前） */
+  function anatomySvg(b) {
+    function candle(cx, up) {
+      var col = up ? 'var(--up)' : 'var(--down)';
+      var bodyTop = 60, bodyBot = 130;
+      var s = '<line x1="' + cx + '" x2="' + cx + '" y1="25" y2="165" stroke="' + col + '" stroke-width="2"/>' +
+        '<rect x="' + (cx - 16) + '" y="' + bodyTop + '" width="32" height="' + (bodyBot - bodyTop) + '" fill="' + (up ? 'var(--surface)' : col) + '" stroke="' + col + '" stroke-width="2"/>';
+      var lx = cx + 24;
+      s += '<text x="' + lx + '" y="29">高値</text>';
+      s += '<text x="' + lx + '" y="' + (bodyTop + 4) + '">' + (up ? '終値' : '始値') + '</text>';
+      s += '<text x="' + lx + '" y="' + (bodyBot + 4) + '">' + (up ? '始値' : '終値') + '</text>';
+      s += '<text x="' + lx + '" y="169">安値</text>';
+      s += '<text x="' + (cx - 20) + '" y="195" style="font-weight:700">' + (up ? '陽線' : '陰線') + '</text>';
+      return s;
+    }
+    return '<figure class="chart-box"><figcaption class="box-title">' + SSA.rich(b.caption || 'ローソク足1本の読み方') + '</figcaption>' +
+      '<svg viewBox="0 0 320 205" role="img" aria-label="陽線と陰線の、高値・安値・始値・終値の位置を示した図">' +
+      candle(70, true) + candle(220, false) + '</svg>' +
+      '<p class="legend"><span>上下に伸びた線＝ひげ</span><span>四角い部分＝実体</span></p></figure>';
+  }
+
   SSA.renderBlock = function (b) {
     switch (b.type) {
       case 'p':
@@ -200,6 +265,10 @@
       case 'note':
         return '<aside class="box box--note"><p class="box-title">' + SSA.rich(b.title || '制度についての注意') + '</p>' +
           (b.text ? '<p>' + SSA.rich(b.text) + '</p>' : '') + '<p class="official">' + OFFICIAL + '</p></aside>';
+      case 'candles':
+        return candlesSvg(b);
+      case 'anatomy':
+        return anatomySvg(b);
       case 'tip':
         return '<aside class="box box--tip"><p class="box-title">' + SSA.rich(b.title || 'ひとこと') + '</p><p>' + SSA.rich(b.text) + '</p></aside>';
       default:
